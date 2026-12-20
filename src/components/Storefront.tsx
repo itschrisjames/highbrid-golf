@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Menu, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
-import { CATEGORIES, PRODUCTS, type Product, type ProductCategory } from "@/data/products";
+import { Instagram, Menu, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { PRODUCTS, type Product, type ProductCategory } from "@/data/products";
 
 interface CartItem {
   key: string;
@@ -36,7 +36,6 @@ function swatch(name: string) {
 }
 
 export default function Storefront() {
-  const [activeCategory, setActiveCategory] = useState<"All" | ProductCategory>("All");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [modalSize, setModalSize] = useState<string>("");
   const [modalColorway, setModalColorway] = useState<string>("");
@@ -96,10 +95,6 @@ export default function Storefront() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedProduct, isCartOpen, menuOpen]);
 
-  const filteredProducts = useMemo(() => {
-    if (activeCategory === "All") return PRODUCTS;
-    return PRODUCTS.filter((p) => p.category === activeCategory);
-  }, [activeCategory]);
 
   const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
@@ -110,15 +105,6 @@ export default function Storefront() {
     toastTimerRef.current = setTimeout(() => setToastMessage(null), 2800);
   }
 
-  function handleSelectCategory(cat: "All" | ProductCategory) {
-    setActiveCategory(cat);
-    setMenuOpen(false);
-    if (window.innerWidth < 768) {
-      requestAnimationFrame(() => {
-        gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    }
-  }
 
   function openProductDetail(product: Product) {
     setSelectedProduct(product);
@@ -184,42 +170,40 @@ export default function Storefront() {
 
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-[#ececec]">
-        <div className="relative max-w-[1500px] mx-auto px-4 sm:px-8 h-[64px] md:h-[72px] flex items-center justify-between gap-3">
-          {/* Mobile left: menu */}
-          <div className="flex md:hidden items-center">
+        <div
+          data-testid="header-row"
+          className="max-w-[1500px] mx-auto px-4 sm:px-8 h-[64px] md:h-[72px] grid grid-cols-[1fr_auto_1fr] items-center gap-3"
+        >
+          {/* Left: menu on phones, Shop + The Brand on wider screens */}
+          <div className="flex items-center justify-start min-w-0">
             <button
               type="button"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               data-testid="menu-button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="w-11 h-11 -ml-2 inline-flex items-center justify-center cursor-pointer"
+              className="md:hidden w-11 h-11 -ml-2 inline-flex items-center justify-center cursor-pointer"
             >
               {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
+            <nav className="hidden md:flex items-center gap-6" aria-label="Primary" data-testid="desktop-nav">
+              <a href="#catalog" data-testid="nav-shop" className={navLink + " whitespace-nowrap"}>Shop</a>
+              <a href="#brand" data-testid="nav-brand" className={navLink + " whitespace-nowrap"}>The Brand</a>
+            </nav>
           </div>
-
-          {/* Desktop left nav */}
-          <nav className="hidden md:flex items-center gap-6 flex-1" aria-label="Primary">
-            <a href="#catalog" className={navLink}>Shop All</a>
-            <a href="#catalog" onClick={() => handleSelectCategory("Hats")} className={navLink}>Hats</a>
-            <a href="#catalog" onClick={() => handleSelectCategory("Shirts")} className={navLink}>Shirts</a>
-            <a href="#catalog" onClick={() => handleSelectCategory("Arm Sleeves")} className={navLink}>Arm Sleeves</a>
-            <a href="#catalog" onClick={() => handleSelectCategory("Divot Tools")} className={navLink}>Divot Tools</a>
-            <a href="#brand" className={navLink}>The Brand</a>
-          </nav>
 
           {/* Wordmark */}
           <a
             href="#top"
             aria-label="Highbrid Golf home"
-            className="absolute left-1/2 -translate-x-1/2 inline-flex items-center min-h-[44px] font-serif font-bold text-[28px] md:text-[34px] tracking-[0.14em] uppercase leading-none"
+            data-testid="wordmark"
+            className="justify-self-center inline-flex items-center min-h-[44px] whitespace-nowrap font-serif font-bold text-[24px] sm:text-[28px] md:text-[34px] tracking-[0.14em] uppercase leading-none"
           >
             Highbrid
           </a>
 
           {/* Right actions */}
-          <div className="flex items-center justify-end gap-1 md:flex-1">
+          <div className="flex items-center justify-end gap-1 min-w-0">
             <a
               href="#catalog"
               aria-label="Browse the collection"
@@ -248,16 +232,13 @@ export default function Storefront() {
         {/* Mobile menu panel */}
         {menuOpen && (
           <nav className="md:hidden border-t border-[#ececec] bg-white px-4 py-2" aria-label="Mobile" data-testid="mobile-menu">
-            {CATEGORIES.map((c) => (
-              <a
-                key={c}
-                href="#catalog"
-                onClick={() => handleSelectCategory(c)}
-                className="flex items-center min-h-[46px] text-[13px] uppercase tracking-[0.08em] border-b border-[#f1f1f1]"
-              >
-                {c === "All" ? "Shop All" : c}
-              </a>
-            ))}
+            <a
+              href="#catalog"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center min-h-[46px] text-[13px] uppercase tracking-[0.08em] border-b border-[#f1f1f1]"
+            >
+              Shop
+            </a>
             <a href="#brand" onClick={() => setMenuOpen(false)} className="flex items-center min-h-[46px] text-[13px] uppercase tracking-[0.08em]">
               The Brand
             </a>
@@ -272,19 +253,19 @@ export default function Storefront() {
             <source media="(max-width: 767px)" srcSet="/images/hero-editorial-mobile.jpg" />
             <img
               src="/images/hero-editorial.jpg"
-              alt="Golfer finishing a swing on a misty, overcast fairway"
-              className="w-full h-[78vh] min-h-[520px] max-h-[820px] md:h-[76vh] object-cover object-[70%_center] md:object-center"
+              alt="Right-handed golfer holding a finish on a misty, overcast fairway"
+              className="w-full h-[54vh] min-h-[380px] max-h-[460px] md:h-[76vh] md:min-h-[520px] md:max-h-[820px] object-cover object-[72%_0%] md:object-[center_60%]"
             />
           </picture>
           <div className="absolute inset-0 bg-white/10" />
-          <div className="absolute inset-0 flex flex-col items-center justify-start pt-[9vh] md:justify-center md:pt-0 text-center px-6 text-[#1c1c1c]">
-            <h1 className="text-[30px] sm:text-[38px] md:text-[44px] font-medium uppercase tracking-[0.06em] leading-tight">
+          <div className="absolute inset-0 flex flex-col items-end justify-start pt-[7vh] pr-5 md:items-start md:justify-center md:pt-0 md:pl-[8%] md:pr-0 lg:pl-[10%] text-right md:text-left text-[#1c1c1c]">
+            <h1 data-testid="hero-title" className="text-[28px] sm:text-[38px] md:text-[40px] lg:text-[46px] font-medium uppercase tracking-[0.06em] leading-tight md:max-w-[46%]">
               New Season 26/27
             </h1>
             <p className="mt-2 text-[15px] md:text-[17px]">Tour-Grade Attitude, Built For The Course</p>
             <a
               href="#catalog"
-              className="mt-6 md:mt-16 inline-flex items-center min-h-[44px] px-2 text-[13px] uppercase tracking-[0.08em] hb-underline hover:opacity-60"
+              className="mt-3 md:mt-12 inline-flex items-center min-h-[44px] px-0 md:px-2 text-[13px] uppercase tracking-[0.08em] hb-underline hover:opacity-60"
             >
               Shop Now
             </a>
@@ -296,51 +277,32 @@ export default function Storefront() {
           <div className="px-4 sm:px-8 pt-10 md:pt-14 pb-5 md:pb-7 flex items-end justify-between gap-4">
             <h2 className="text-[22px] md:text-[26px] uppercase tracking-[0.04em] font-normal">New Arrivals</h2>
             <span data-testid="catalog-count" className="text-[12px] text-[#6b6b6b] whitespace-nowrap pb-1">
-              Showing {filteredProducts.length} of {PRODUCTS.length}
+              {PRODUCTS.length} Pieces
             </span>
-          </div>
-
-          {/* Category tabs */}
-          <div
-            role="tablist"
-            aria-label="Filter products by category"
-            className="px-4 sm:px-8 pb-5 flex flex-wrap gap-x-5 gap-y-1 border-b border-[#ececec]"
-          >
-            {CATEGORIES.map((category) => {
-              const isActive = activeCategory === category;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  data-testid={`filter-${category.toLowerCase().replace(/\s+/g, "-")}`}
-                  onClick={() => handleSelectCategory(category)}
-                  className={`min-h-[44px] inline-flex items-center text-[12px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
-                    isActive
-                      ? "text-[#1c1c1c] underline underline-offset-[6px] decoration-[1.5px]"
-                      : "text-[#8a8a8a] hover:text-[#1c1c1c]"
-                  }`}
-                >
-                  {category}
-                </button>
-              );
-            })}
           </div>
 
           {/* Product grid */}
           <div
             ref={gridRef}
             data-testid="product-grid"
-            className="scroll-mt-[120px] grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-x-[3px] gap-y-8 md:gap-y-12 pt-[3px] pb-14"
+            className="scroll-mt-[120px] border-t border-[#ececec] grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-x-[3px] gap-y-8 md:gap-y-12 pt-[3px] pb-14"
           >
-            {filteredProducts.map((product) => (
-              <article key={product.id} data-testid={`product-card-${product.id}`} className="group flex flex-col">
+            {PRODUCTS.map((product) => (
+              <article
+                  key={product.id}
+                  data-testid={`product-card-${product.id}`}
+                  className="group flex flex-col cursor-pointer"
+                  onClick={() => openProductDetail(product)}
+                >
                 <div className="relative aspect-[4/5] bg-[#f3f3f1] overflow-hidden">
                   <button
                     type="button"
                     aria-label={`View ${product.name}`}
-                    onClick={() => openProductDetail(product)}
+                    data-testid={`view-details-${product.id}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openProductDetail(product);
+                    }}
                     className="absolute inset-0 w-full h-full cursor-pointer"
                   >
                     <img
@@ -353,20 +315,16 @@ export default function Storefront() {
                     {product.badge}
                   </span>
                   {/* Desktop hover bar */}
-                  <div className="hidden md:flex absolute left-0 right-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-300 bg-white/95">
-                    <button
-                      type="button"
-                      onClick={() => openProductDetail(product)}
-                      tabIndex={-1}
-                      className="flex-1 min-h-[46px] text-[12px] uppercase tracking-[0.1em] cursor-pointer hover:bg-[#f3f3f1]"
-                    >
-                      Choose Options
-                    </button>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none hidden md:flex items-center justify-center absolute left-0 right-0 bottom-0 min-h-[46px] translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-300 bg-white/95 text-[12px] uppercase tracking-[0.1em]"
+                  >
+                    Choose Options
                   </div>
                 </div>
 
                 <div className="px-3 pt-4 text-center flex-1 flex flex-col">
-                  <h3 className="font-serif text-[17px] md:text-[18px] leading-snug text-[#1c1c1c] min-h-[2.6em] flex items-start justify-center">{product.name}</h3>
+                  <h3 className="font-serif text-[17px] md:text-[18px] leading-snug text-[#1c1c1c]">{product.name}</h3>
                   <p className="mt-1 text-[12px] text-[#6b6b6b]">
                     {product.colorways[0]} · ${product.price}
                   </p>
@@ -380,24 +338,6 @@ export default function Storefront() {
                     ))}
                   </div>
 
-                  <div className="mt-auto pt-3 grid grid-cols-1 gap-2">
-                    <button
-                      type="button"
-                      data-testid={`view-details-${product.id}`}
-                      onClick={() => openProductDetail(product)}
-                      className="w-full min-h-[44px] px-2 border border-[#222222] bg-white text-[#222222] text-[12px] uppercase tracking-[0.08em] whitespace-nowrap hover:bg-[#f3f3f1] transition-colors cursor-pointer"
-                    >
-                      Select Options
-                    </button>
-                    <button
-                      type="button"
-                      data-testid={`quick-add-${product.id}`}
-                      onClick={() => addItemToCart(product, product.sizes[0], product.colorways[0], true)}
-                      className="w-full min-h-[44px] px-2 bg-[#222222] text-white text-[12px] uppercase tracking-[0.08em] whitespace-nowrap hover:bg-black transition-colors cursor-pointer"
-                    >
-                      Quick Add
-                    </button>
-                  </div>
                 </div>
               </article>
             ))}
@@ -443,21 +383,37 @@ export default function Storefront() {
           <div>
             <h3 className="text-[12px] uppercase tracking-[0.12em]">Shop</h3>
             <ul className="mt-2">
-              {CATEGORIES.filter((c) => c !== "All").map((c) => (
-                <li key={c}>
-                  <a
-                    href="#catalog"
-                    onClick={() => handleSelectCategory(c)}
-                    className="inline-flex items-center min-h-[40px] text-[13px] text-[#444444] hover:text-black"
-                  >
-                    {c}
-                  </a>
-                </li>
-              ))}
+              <li>
+                <a href="#catalog" className="inline-flex items-center min-h-[40px] text-[13px] text-[#444444] hover:text-black">
+                  New Arrivals
+                </a>
+              </li>
+              <li>
+                <a href="#brand" className="inline-flex items-center min-h-[40px] text-[13px] text-[#444444] hover:text-black">
+                  The Brand
+                </a>
+              </li>
             </ul>
           </div>
           <div>
-            <h3 className="text-[12px] uppercase tracking-[0.12em]">Shipping</h3>
+            <h3 className="text-[12px] uppercase tracking-[0.12em]">Connect</h3>
+            <ul className="mt-2">
+              <li>
+                <a
+                  href="https://www.instagram.com/highbridgolf/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="footer-instagram"
+                  className="inline-flex items-center gap-2 min-h-[40px] text-[13px] text-[#444444] hover:text-black"
+                >
+                  <Instagram className="w-4 h-4" aria-hidden="true" />
+                  Follow @highbridgolf
+                </a>
+              </li>
+              <li data-testid="footer-sizing" className="flex items-center min-h-[40px] text-[13px] text-[#444444]">
+                Sizing &amp; Inquiries
+              </li>
+            </ul>
             <p className="mt-3 text-[13px] text-[#555555] leading-relaxed">
               Free U.S. shipping on orders over $75. Orders ship within 2 to 3 business days.
             </p>
@@ -538,7 +494,7 @@ export default function Storefront() {
                           key={color}
                           type="button"
                           onClick={() => setModalColorway(color)}
-                          className={`px-3.5 min-h-[44px] inline-flex items-center gap-2 border text-[12px] cursor-pointer transition-colors ${
+                          className={`px-4 min-h-[48px] inline-flex items-center gap-2 border text-[13px] cursor-pointer transition-colors ${
                             active ? "border-[#1c1c1c] bg-[#1c1c1c] text-white" : "border-[#d6d6d6] bg-white hover:border-[#1c1c1c]"
                           }`}
                         >
@@ -563,7 +519,7 @@ export default function Storefront() {
                           type="button"
                           data-testid={`modal-size-${size.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                           onClick={() => setModalSize(size)}
-                          className={`min-w-[52px] px-3.5 min-h-[44px] border text-[12px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
+                          className={`min-w-[60px] px-4 min-h-[50px] border text-[13px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
                             active ? "border-[#1c1c1c] bg-[#1c1c1c] text-white" : "border-[#d6d6d6] bg-white hover:border-[#1c1c1c]"
                           }`}
                         >
@@ -588,7 +544,7 @@ export default function Storefront() {
                     addItemToCart(selectedProduct, modalSize, modalColorway, true);
                     setSelectedProduct(null);
                   }}
-                  className="mt-6 w-full min-h-[50px] px-5 bg-[#222222] text-white text-[12px] uppercase tracking-[0.12em] hover:bg-black transition-colors cursor-pointer"
+                  className="mt-6 w-full min-h-[54px] px-5 bg-[#222222] text-white text-[13px] uppercase tracking-[0.12em] hover:bg-black transition-colors cursor-pointer"
                 >
                   Add To Bag · ${selectedProduct.price}
                 </button>
