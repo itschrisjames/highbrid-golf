@@ -22,7 +22,7 @@ interface CartItem {
   name: string;
   category: ProductCategory;
   image: string;
-  examplePrice: number;
+  price: number;
   size: string;
   colorway: string;
   quantity: number;
@@ -38,8 +38,7 @@ export default function Storefront() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [checkoutPreviewOpen, setCheckoutPreviewOpen] = useState(false);
-  const [demoOrderPlaced, setDemoOrderPlaced] = useState(false);
+  const [checkoutNoticeOpen, setCheckoutNoticeOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const catalogRef = useRef<HTMLElement | null>(null);
@@ -52,7 +51,15 @@ export default function Storefront() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          setCart(parsed);
+          setCart(
+            parsed.map((item: CartItem) => ({
+              ...item,
+              price:
+                typeof item.price === "number"
+                  ? item.price
+                  : PRODUCTS.find((p) => p.id === item.productId)?.price ?? 0,
+            }))
+          );
         }
       }
     } catch {
@@ -95,7 +102,7 @@ export default function Storefront() {
   );
 
   const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.examplePrice * item.quantity, 0),
+    () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cart]
   );
 
@@ -137,15 +144,14 @@ export default function Storefront() {
           name: product.name,
           category: product.category,
           image: product.image,
-          examplePrice: product.examplePrice,
+          price: product.price,
           size,
           colorway,
           quantity: 1,
         },
       ];
     });
-    setDemoOrderPlaced(false);
-    setCheckoutPreviewOpen(false);
+    setCheckoutNoticeOpen(false);
     showToast(`Added ${product.name} (${size}) to bag`);
     if (openDrawer) {
       setIsCartOpen(true);
@@ -168,16 +174,15 @@ export default function Storefront() {
 
   function clearCart() {
     setCart([]);
-    setCheckoutPreviewOpen(false);
-    setDemoOrderPlaced(false);
+    setCheckoutNoticeOpen(false);
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#0B120F]">
-      {/* Top Preview Notice Banner */}
+      {/* Announcement Bar */}
       <div className="bg-[#14532D] text-[#F7F6F2] border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 text-center font-mono text-[11px] sm:text-xs tracking-[0.12em] uppercase leading-relaxed">
-          Sample Catalog: Placeholder Designs &amp; Example Pricing · Pay-to-Order Preview Store
+          New Season Drop · Free U.S. Shipping On Orders Over $75
         </div>
       </div>
 
@@ -196,7 +201,7 @@ export default function Storefront() {
                 HIGHBRID
               </span>
               <span className="font-mono text-[9px] tracking-[0.24em] text-[#9BA8A0] uppercase mt-0.5">
-                PAY-TO-ORDER GOLF
+                GOLF
               </span>
             </span>
           </a>
@@ -206,13 +211,13 @@ export default function Storefront() {
               href="#catalog"
               className="px-4 min-h-[44px] inline-flex items-center text-sm font-medium text-[#D6DDD8] hover:text-white transition-colors rounded-md"
             >
-              Catalog
+              Shop
             </a>
             <a
               href="#how-it-works"
               className="px-4 min-h-[44px] inline-flex items-center text-sm font-medium text-[#D6DDD8] hover:text-white transition-colors rounded-md"
             >
-              Pay-to-Order
+              The Brand
             </a>
           </nav>
 
@@ -261,20 +266,20 @@ export default function Storefront() {
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm mb-6">
                 <span className="w-2 h-2 rounded-full bg-[#C4F135]" />
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#E6ECE8]">
-                  Made After You Order · Zero Deadstock
+                  New Season Collection
                 </span>
               </div>
 
               <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-6xl uppercase tracking-tight leading-[1.03] text-white">
                 Tour-Grade Attitude.
                 <br />
-                <span className="text-[#C4F135]">Built On Demand.</span>
+                <span className="text-[#C4F135]">Built For The Course.</span>
               </h1>
 
               <p className="mt-5 text-base sm:text-lg text-[#CFD8D2] max-w-xl leading-relaxed">
-                Highbrid pairs clean performance gear with bold fairway identity. Every cap,
-                shirt, arm sleeve, and milled divot tool is crafted only after you place your
-                order.
+                Highbrid pairs clean performance gear with bold fairway style. Caps, shirts,
+                arm sleeves, and milled divot tools engineered for every round, from the first
+                tee to the 19th hole.
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
@@ -282,24 +287,24 @@ export default function Storefront() {
                   href="#catalog"
                   className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-md bg-[#C4F135] text-[#0B120F] font-display font-bold text-sm uppercase tracking-[0.1em] hover:bg-[#d5f861] transition-colors"
                 >
-                  <span>Browse Placeholder Drop</span>
+                  <span>Shop The Collection</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </a>
                 <a
                   href="#how-it-works"
                   className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-md bg-white/10 text-white border border-white/20 font-display font-semibold text-sm uppercase tracking-[0.1em] hover:bg-white/15 transition-colors"
                 >
-                  <span>How Pay-to-Order Works</span>
+                  <span>Explore The Craft</span>
                 </a>
               </div>
 
               <div className="mt-10 pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9BA8A0]">
-                    Model
+                    Fit
                   </div>
                   <div className="font-display font-semibold text-sm text-white mt-1">
-                    100% Pay-to-Order
+                    Tour Fit
                   </div>
                 </div>
                 <div>
@@ -312,10 +317,10 @@ export default function Storefront() {
                 </div>
                 <div>
                   <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9BA8A0]">
-                    Store Status
+                    Collection
                   </div>
                   <div className="font-display font-semibold text-sm text-[#C4F135] mt-1">
-                    Sample Designs Preview
+                    New Arrivals
                   </div>
                 </div>
               </div>
@@ -332,14 +337,14 @@ export default function Storefront() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#0B120F]/12">
             <div>
               <div className="font-mono text-xs uppercase tracking-[0.16em] text-[#14532D] font-semibold">
-                Drop 00 · Placeholder Lineup
+                New Season · The Collection
               </div>
               <h2 className="font-display font-bold text-3xl sm:text-4xl uppercase tracking-tight text-[#0B120F] mt-1">
                 Course Gear &amp; Apparel
               </h2>
               <p className="text-sm sm:text-base text-[#4C5851] mt-2 max-w-xl">
-                Every piece below is a placeholder concept with example pricing to preview
-                Quinn&apos;s pay-to-order storefront before final artwork and SKUs go live.
+                Performance-first golf apparel and accessories designed to look sharp and
+                play better, on the range, on the course, and everywhere after.
               </p>
             </div>
 
@@ -406,15 +411,12 @@ export default function Storefront() {
                 <div className="relative aspect-square bg-[#ECECE7] overflow-hidden">
                   <img
                     src={product.image}
-                    alt={`${product.name} placeholder studio photo`}
+                    alt={`${product.name} studio photo`}
                     className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
                   />
                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                     <span className="px-2.5 py-1 rounded bg-[#0B120F]/85 text-[#C4F135] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">
                       {product.badge}
-                    </span>
-                    <span className="px-2.5 py-1 rounded bg-white/90 text-[#0B120F] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold border border-[#0B120F]/10">
-                      Made to Order
                     </span>
                   </div>
                 </div>
@@ -425,7 +427,7 @@ export default function Storefront() {
                       {product.category}
                     </span>
                     <span className="font-mono text-sm font-semibold text-[#0B120F]">
-                      Example ${product.examplePrice}
+                      ${product.price}
                     </span>
                   </div>
 
@@ -475,7 +477,7 @@ export default function Storefront() {
           </div>
         </section>
 
-        {/* How Pay-to-Order Works Section */}
+        {/* Brand Pillars Section */}
         <section
           id="how-it-works"
           className="bg-[#0B120F] text-[#F7F6F2] border-y border-white/10 scroll-mt-20"
@@ -483,64 +485,52 @@ export default function Storefront() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
             <div className="max-w-2xl">
               <div className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135] font-semibold">
-                Why Pay-to-Order
+                The Brand
               </div>
               <h2 className="font-display font-bold text-3xl sm:text-4xl uppercase tracking-tight text-white mt-1.5">
-                Designs First. Inventory Never Sits.
+                Engineered For The Fairway.
               </h2>
               <p className="text-sm sm:text-base text-[#B8C4BC] mt-3 leading-relaxed">
-                Instead of guessing warehouse stock or pushing leftover sizes, Highbrid makes
-                each piece after you order. Better materials, tighter batches, and direct
-                support for original golf designs.
+                Every Highbrid piece is designed for golfers who want tour-level performance
+                with a bold, modern edge. Premium materials, dialed fits, and details that
+                hold up round after round.
               </p>
             </div>
 
             <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="p-6 rounded-xl bg-white/[0.04] border border-white/10">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">
-                    Step 01
-                  </span>
+                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">01</span>
                   <Sparkles className="w-5 h-5 text-[#C4F135]" />
                 </div>
-                <h3 className="font-display font-bold text-xl text-white mt-4">
-                  Pick Your Design &amp; Fit
-                </h3>
+                <h3 className="font-display font-bold text-xl text-white mt-4">Tour-Grade Materials</h3>
                 <p className="text-sm text-[#B8C4BC] mt-2 leading-relaxed">
-                  Choose your cap, polo, tee, sleeves, or divot tool along with your colorway
-                  and size. Every drop starts from Quinn&apos;s design studio.
+                  Technical stretch knits, heavyweight cotton, cooling UV fabrics, and
+                  CNC-milled aluminum, chosen for performance and a premium feel.
                 </p>
               </div>
 
               <div className="p-6 rounded-xl bg-white/[0.04] border border-white/10">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">
-                    Step 02
-                  </span>
+                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">02</span>
                   <Layers className="w-5 h-5 text-[#C4F135]" />
                 </div>
-                <h3 className="font-display font-bold text-xl text-white mt-4">
-                  Crafted After You Order
-                </h3>
+                <h3 className="font-display font-bold text-xl text-white mt-4">Dialed Modern Fit</h3>
                 <p className="text-sm text-[#B8C4BC] mt-2 leading-relaxed">
-                  Your order triggers production right away. No dusty shelves, no fake
-                  scarcity counters, and zero wasted overruns.
+                  Athletic cuts built for a full swing. Structured collars, locked-in caps,
+                  and compression that moves with you from tee to green.
                 </p>
               </div>
 
               <div className="p-6 rounded-xl bg-white/[0.04] border border-white/10">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">
-                    Step 03
-                  </span>
+                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">03</span>
                   <Package className="w-5 h-5 text-[#C4F135]" />
                 </div>
-                <h3 className="font-display font-bold text-xl text-white mt-4">
-                  Delivered to Your Door
-                </h3>
+                <h3 className="font-display font-bold text-xl text-white mt-4">Course To Clubhouse</h3>
                 <p className="text-sm text-[#B8C4BC] mt-2 leading-relaxed">
-                  Once finished and inspected, your gear ships straight to you with tracking.
-                  Example turnaround is roughly 7 to 12 business days once live.
+                  Clean, confident style that looks just as good at the range, the clubhouse,
+                  and off the course. Golf gear you will want to wear every day.
                 </p>
               </div>
             </div>
@@ -556,12 +546,12 @@ export default function Storefront() {
               HIGHBRID GOLF
             </div>
             <p className="text-xs text-[#88968D] mt-1 max-w-md">
-              Preview storefront for Quinn. All items, prices, and lead times shown are
-              placeholder examples until live checkout and final designs are connected.
+              Modern golf apparel and course gear. Performance-first design with bold
+              fairway style.
             </p>
           </div>
           <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#88968D]">
-            Pay-to-Order Preview · 2026
+            &copy; 2026 HIGHBRID GOLF
           </div>
         </div>
       </footer>
@@ -593,7 +583,7 @@ export default function Storefront() {
           <div className="bg-white text-[#0B120F] w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl border border-[#0B120F]/10">
             <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 bg-white/95 backdrop-blur-sm border-b border-[#0B120F]/10">
               <div className="font-mono text-xs uppercase tracking-[0.14em] text-[#14532D] font-semibold">
-                {selectedProduct.category} · Placeholder Design
+                {selectedProduct.category} · Highbrid Golf
               </div>
               <button
                 type="button"
@@ -618,10 +608,10 @@ export default function Storefront() {
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-1 rounded bg-[#0B120F] text-[#C4F135] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">
-                    Pay-to-Order
+                    {selectedProduct.badge}
                   </span>
                   <span className="px-2.5 py-1 rounded bg-[#F0EFEA] text-[#0B120F] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">
-                    Example Pricing
+                  Free Shipping Over $75
                   </span>
                 </div>
 
@@ -633,7 +623,7 @@ export default function Storefront() {
                 </h3>
 
                 <div className="mt-2 font-mono text-xl font-bold text-[#14532D]">
-                  Example ${selectedProduct.examplePrice}
+                  ${selectedProduct.price}
                 </div>
 
                 <p className="mt-3 text-sm text-[#4C5851] leading-relaxed">
@@ -704,7 +694,7 @@ export default function Storefront() {
                 </ul>
 
                 <div className="mt-4 font-mono text-[11px] text-[#5B655F]">
-                  {selectedProduct.leadTimeNote}
+                  {selectedProduct.detailsNote}
                 </div>
 
                 <button
@@ -716,7 +706,7 @@ export default function Storefront() {
                   }}
                   className="mt-5 w-full min-h-[48px] px-5 rounded-md bg-[#0B120F] text-[#C4F135] font-display font-bold text-sm uppercase tracking-[0.1em] hover:bg-[#192821] transition-colors cursor-pointer"
                 >
-                  Add to Bag · Example ${selectedProduct.examplePrice}
+                  Add to Bag · ${selectedProduct.price}
                 </button>
               </div>
             </div>
@@ -743,7 +733,7 @@ export default function Storefront() {
                   Your Bag ({totalItems})
                 </h2>
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C4F135]">
-                  Pay-to-Order Preview · Example Prices
+                  Free U.S. Shipping On Orders Over $75
                 </p>
               </div>
               <button
@@ -765,7 +755,7 @@ export default function Storefront() {
                     Your bag is empty
                   </p>
                   <p className="text-sm text-[#5B655F] mt-1">
-                    Add a placeholder item from the catalog to test the pay-to-order flow.
+                    Browse the collection and add your next round-ready gear.
                   </p>
                   <button
                     type="button"
@@ -796,7 +786,7 @@ export default function Storefront() {
                           {item.colorway} · Size {item.size}
                         </div>
                         <div className="font-mono text-xs font-semibold text-[#14532D] mt-1">
-                          Example ${item.examplePrice * item.quantity}
+                          ${item.price * item.quantity}
                         </div>
                       </div>
                     </div>
@@ -844,39 +834,20 @@ export default function Storefront() {
                 ))
               )}
 
-              {/* Preview Checkout Notice */}
-              {checkoutPreviewOpen && cart.length > 0 && (
+              {/* Checkout Notice */}
+              {checkoutNoticeOpen && cart.length > 0 && (
                 <div
-                  data-testid="preview-checkout-panel"
+                  data-testid="checkout-notice-panel"
                   className="p-4 rounded-xl bg-[#0B120F] text-[#F7F6F2] border border-[#C4F135]/40 space-y-3"
                 >
                   <div className="flex items-center gap-2 text-[#C4F135] font-mono text-xs uppercase tracking-[0.12em] font-semibold">
                     <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>Preview Checkout (No Payment)</span>
+                    <span>Checkout Coming Soon</span>
                   </div>
                   <p className="text-xs text-[#CFD8D2] leading-relaxed">
-                    This is a demo pay-to-order storefront for Quinn&apos;s Highbrid designs.
-                    No card is charged here. Once final SKUs and fulfillment are ready, live
-                    Stripe or Shopify checkout plugs directly into this step.
+                    Checkout coming soon. Secure payment integration launching shortly.
+                    Your bag is saved so it will be ready when checkout opens.
                   </p>
-                  {demoOrderPlaced ? (
-                    <div
-                      data-testid="demo-order-confirmed"
-                      className="p-3 rounded-lg bg-[#14532D] text-white text-xs font-medium flex items-center gap-2"
-                    >
-                      <Check className="w-4 h-4 text-[#C4F135] shrink-0" />
-                      <span>Demo pay-to-order request recorded locally. No charge made.</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      data-testid="confirm-demo-order"
-                      onClick={() => setDemoOrderPlaced(true)}
-                      className="w-full min-h-[44px] px-4 rounded-md bg-[#C4F135] text-[#0B120F] font-display font-bold text-xs uppercase tracking-[0.1em] hover:bg-[#d5f861] transition-colors cursor-pointer"
-                    >
-                      Simulate Demo Order
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -884,7 +855,7 @@ export default function Storefront() {
             {cart.length > 0 && (
               <div className="p-5 bg-white border-t border-[#0B120F]/12 space-y-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#4C5851]">Example Subtotal</span>
+                  <span className="text-[#4C5851]">Subtotal</span>
                   <span
                     data-testid="cart-subtotal"
                     className="font-mono font-bold text-lg text-[#0B120F]"
@@ -893,17 +864,17 @@ export default function Storefront() {
                   </span>
                 </div>
                 <p className="font-mono text-[11px] text-[#5B655F]">
-                  Made to order · Shipping calculated when live checkout launches.
+                  Taxes and shipping calculated at checkout.
                 </p>
 
                 <div className="grid grid-cols-1 gap-2 pt-1">
                   <button
                     type="button"
-                    data-testid="preview-checkout-button"
-                    onClick={() => setCheckoutPreviewOpen((v) => !v)}
+                    data-testid="checkout-button"
+                    onClick={() => setCheckoutNoticeOpen((v) => !v)}
                     className="w-full min-h-[48px] px-5 rounded-md bg-[#0B120F] text-[#C4F135] font-display font-bold text-sm uppercase tracking-[0.1em] hover:bg-[#192821] transition-colors cursor-pointer"
                   >
-                    {checkoutPreviewOpen ? "Hide Preview Checkout" : "Preview Checkout (Demo)"}
+                    {checkoutNoticeOpen ? "Hide Checkout" : "Checkout"}
                   </button>
                   <button
                     type="button"

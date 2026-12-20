@@ -23,9 +23,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HIGHBRID Golf | Pay-to-Order Modern Golf Merch",
+  title: "HIGHBRID Golf | Modern Golf Apparel & Course Gear",
   description:
-    "Modern golf apparel and course gear crafted after you order. Preview storefront featuring placeholder designs for hats, shirts, arm sleeves, and divot tools.",
+    "Modern golf apparel and course gear. Shop Highbrid hats, shirts, arm sleeves, and divot tools.",
 };
 
 export const viewport: Viewport = {
