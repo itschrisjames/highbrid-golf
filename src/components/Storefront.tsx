@@ -1,19 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Check,
-  Layers,
-  Minus,
-  Package,
-  Plus,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Menu, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { CATEGORIES, PRODUCTS, type Product, type ProductCategory } from "@/data/products";
 
 interface CartItem {
@@ -30,6 +18,23 @@ interface CartItem {
 
 const CART_STORAGE_KEY = "highbrid_golf_cart_v1";
 
+const SWATCHES: Record<string, string> = {
+  "Obsidian / Emerald": "#1c1c1c",
+  "Chalk / Obsidian": "#e8e4da",
+  "Tour Emerald": "#1f4d3a",
+  "Matte Obsidian": "#1c1c1c",
+  "Chalk White": "#efece4",
+  "Deep Fairway": "#1f4d3a",
+  "Obsidian / Volt": "#1c1c1c",
+  "Chalk / Emerald": "#e8e4da",
+  "Anodized Black / Emerald": "#1c1c1c",
+  "Brushed Slate / Volt": "#8a8d8f",
+};
+
+function swatch(name: string) {
+  return SWATCHES[name] ?? "#cccccc";
+}
+
 export default function Storefront() {
   const [activeCategory, setActiveCategory] = useState<"All" | ProductCategory>("All");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -39,12 +44,13 @@ export default function Storefront() {
   const [cartHydrated, setCartHydrated] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [checkoutNoticeOpen, setCheckoutNoticeOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const catalogRef = useRef<HTMLElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Hydrate cart from localStorage
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(CART_STORAGE_KEY);
@@ -69,7 +75,6 @@ export default function Storefront() {
     }
   }, []);
 
-  // Persist cart to localStorage
   useEffect(() => {
     if (!cartHydrated) return;
     try {
@@ -79,45 +84,39 @@ export default function Storefront() {
     }
   }, [cart, cartHydrated]);
 
-  // Close overlays on Escape
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         if (selectedProduct) setSelectedProduct(null);
         else if (isCartOpen) setIsCartOpen(false);
+        else if (menuOpen) setMenuOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedProduct, isCartOpen]);
+  }, [selectedProduct, isCartOpen, menuOpen]);
 
   const filteredProducts = useMemo(() => {
     if (activeCategory === "All") return PRODUCTS;
     return PRODUCTS.filter((p) => p.category === activeCategory);
   }, [activeCategory]);
 
-  const totalItems = useMemo(
-    () => cart.reduce((sum, item) => sum + item.quantity, 0),
-    [cart]
-  );
-
-  const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
-    [cart]
-  );
+  const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+  const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
 
   function showToast(message: string) {
     setToastMessage(message);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, 2800);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 2800);
   }
 
   function handleSelectCategory(cat: "All" | ProductCategory) {
     setActiveCategory(cat);
-    if (catalogRef.current && window.innerWidth < 768) {
-      catalogRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setMenuOpen(false);
+    if (window.innerWidth < 768) {
+      requestAnimationFrame(() => {
+        gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     }
   }
 
@@ -132,9 +131,7 @@ export default function Storefront() {
     setCart((prev) => {
       const existing = prev.find((item) => item.key === key);
       if (existing) {
-        return prev.map((item) =>
-          item.key === key ? { ...item, quantity: item.quantity + 1 } : item
-        );
+        return prev.map((item) => (item.key === key ? { ...item, quantity: item.quantity + 1 } : item));
       }
       return [
         ...prev,
@@ -153,17 +150,13 @@ export default function Storefront() {
     });
     setCheckoutNoticeOpen(false);
     showToast(`Added ${product.name} (${size}) to bag`);
-    if (openDrawer) {
-      setIsCartOpen(true);
-    }
+    if (openDrawer) setIsCartOpen(true);
   }
 
   function updateQuantity(key: string, delta: number) {
     setCart((prev) =>
       prev
-        .map((item) =>
-          item.key === key ? { ...item, quantity: item.quantity + delta } : item
-        )
+        .map((item) => (item.key === key ? { ...item, quantity: item.quantity + delta } : item))
         .filter((item) => item.quantity > 0)
     );
   }
@@ -177,199 +170,144 @@ export default function Storefront() {
     setCheckoutNoticeOpen(false);
   }
 
+  const navLink =
+    "inline-flex items-center min-h-[44px] px-1 text-[12px] uppercase tracking-[0.08em] text-[#222222] hover:opacity-60 transition-opacity";
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#0B120F]">
-      {/* Announcement Bar */}
-      <div className="bg-[#14532D] text-[#F7F6F2] border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 text-center font-mono text-[11px] sm:text-xs tracking-[0.12em] uppercase leading-relaxed">
+    <div className="min-h-screen flex flex-col bg-white text-[#222222]">
+      {/* Announcement bar */}
+      <div className="bg-[#f1efe9] border-b border-[#e6e3db]">
+        <div className="px-4 py-2 text-center text-[11px] tracking-[0.04em] text-[#222222]">
           New Season Drop · Free U.S. Shipping On Orders Over $75
         </div>
       </div>
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 bg-[#0B120F]/95 backdrop-blur-md text-[#F7F6F2] border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <a
-            href="#top"
-            className="inline-flex items-center gap-2.5 min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C4F135] rounded"
-          >
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-[#14532D] border border-[#C4F135]/40 font-display font-bold text-sm tracking-tight text-[#C4F135]">
-              HB
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="font-display font-bold text-lg sm:text-xl tracking-[0.16em] uppercase">
-                HIGHBRID
-              </span>
-              <span className="font-mono text-[9px] tracking-[0.24em] text-[#9BA8A0] uppercase mt-0.5">
-                GOLF
-              </span>
-            </span>
-          </a>
+      {/* Header */}
+      <header className="sticky top-0 z-30 bg-white border-b border-[#ececec]">
+        <div className="relative max-w-[1500px] mx-auto px-4 sm:px-8 h-[64px] md:h-[72px] flex items-center justify-between gap-3">
+          {/* Mobile left: menu */}
+          <div className="flex md:hidden items-center">
+            <button
+              type="button"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              data-testid="menu-button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="w-11 h-11 -ml-2 inline-flex items-center justify-center cursor-pointer"
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
 
-          <nav className="hidden md:flex items-center gap-2" aria-label="Primary">
-            <a
-              href="#catalog"
-              className="px-4 min-h-[44px] inline-flex items-center text-sm font-medium text-[#D6DDD8] hover:text-white transition-colors rounded-md"
-            >
-              Shop
-            </a>
-            <a
-              href="#how-it-works"
-              className="px-4 min-h-[44px] inline-flex items-center text-sm font-medium text-[#D6DDD8] hover:text-white transition-colors rounded-md"
-            >
-              The Brand
-            </a>
+          {/* Desktop left nav */}
+          <nav className="hidden md:flex items-center gap-6 flex-1" aria-label="Primary">
+            <a href="#catalog" className={navLink}>Shop All</a>
+            <a href="#catalog" onClick={() => handleSelectCategory("Hats")} className={navLink}>Hats</a>
+            <a href="#catalog" onClick={() => handleSelectCategory("Shirts")} className={navLink}>Shirts</a>
+            <a href="#catalog" onClick={() => handleSelectCategory("Arm Sleeves")} className={navLink}>Arm Sleeves</a>
+            <a href="#catalog" onClick={() => handleSelectCategory("Divot Tools")} className={navLink}>Divot Tools</a>
+            <a href="#brand" className={navLink}>The Brand</a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          {/* Wordmark */}
+          <a
+            href="#top"
+            aria-label="Highbrid Golf home"
+            className="absolute left-1/2 -translate-x-1/2 inline-flex items-center min-h-[44px] font-serif font-bold text-[28px] md:text-[34px] tracking-[0.14em] uppercase leading-none"
+          >
+            Highbrid
+          </a>
+
+          {/* Right actions */}
+          <div className="flex items-center justify-end gap-1 md:flex-1">
             <a
               href="#catalog"
-              className="md:hidden px-3 min-h-[44px] inline-flex items-center text-xs font-mono uppercase tracking-[0.12em] text-[#D6DDD8] hover:text-white rounded-md border border-white/15"
+              aria-label="Browse the collection"
+              className="hidden md:inline-flex w-11 h-11 items-center justify-center hover:opacity-60"
             >
-              Shop
+              <Search className="w-[18px] h-[18px]" />
             </a>
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label={`Open bag with ${totalItems} items`}
               data-testid="open-cart-button"
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 min-h-[44px] rounded-md bg-[#C4F135] text-[#0B120F] font-display font-bold text-xs sm:text-sm uppercase tracking-[0.08em] hover:bg-[#d5f861] transition-colors cursor-pointer"
+              className="relative w-11 h-11 -mr-2 inline-flex items-center justify-center cursor-pointer hover:opacity-60"
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>Bag</span>
+              <ShoppingBag className="w-[19px] h-[19px]" />
               <span
                 data-testid="cart-count"
-                className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#0B120F] text-[#C4F135] font-mono text-xs font-semibold"
+                className="absolute top-1 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#222222] text-white text-[10px] leading-[17px] text-center"
               >
                 {totalItems}
               </span>
             </button>
           </div>
         </div>
+
+        {/* Mobile menu panel */}
+        {menuOpen && (
+          <nav className="md:hidden border-t border-[#ececec] bg-white px-4 py-2" aria-label="Mobile" data-testid="mobile-menu">
+            {CATEGORIES.map((c) => (
+              <a
+                key={c}
+                href="#catalog"
+                onClick={() => handleSelectCategory(c)}
+                className="flex items-center min-h-[46px] text-[13px] uppercase tracking-[0.08em] border-b border-[#f1f1f1]"
+              >
+                {c === "All" ? "Shop All" : c}
+              </a>
+            ))}
+            <a href="#brand" onClick={() => setMenuOpen(false)} className="flex items-center min-h-[46px] text-[13px] uppercase tracking-[0.08em]">
+              The Brand
+            </a>
+          </nav>
+        )}
       </header>
 
       <main id="top" className="flex-1">
-        {/* Hero Section */}
-        <section className="relative bg-[#0B120F] text-[#F7F6F2] overflow-hidden border-b border-white/10">
-          <div className="absolute inset-0">
+        {/* Editorial hero */}
+        <section className="relative w-full overflow-hidden bg-[#e3e4e2]">
+          <picture>
+            <source media="(max-width: 767px)" srcSet="/images/hero-editorial-mobile.jpg" />
             <img
-              src="/images/hero.jpg"
-              alt="Modern golf driver and golf ball on an emerald fairway at sunrise"
-              className="w-full h-full object-cover object-center opacity-50"
+              src="/images/hero-editorial.jpg"
+              alt="Golfer finishing a swing on a misty, overcast fairway"
+              className="w-full h-[78vh] min-h-[520px] max-h-[820px] md:h-[76vh] object-cover object-[70%_center] md:object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0B120F] via-[#0B120F]/85 to-[#0B120F]/35" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0B120F] via-transparent to-transparent" />
-          </div>
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 lg:py-24">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm mb-6">
-                <span className="w-2 h-2 rounded-full bg-[#C4F135]" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#E6ECE8]">
-                  New Season Collection
-                </span>
-              </div>
-
-              <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-6xl uppercase tracking-tight leading-[1.03] text-white">
-                Tour-Grade Attitude.
-                <br />
-                <span className="text-[#C4F135]">Built For The Course.</span>
-              </h1>
-
-              <p className="mt-5 text-base sm:text-lg text-[#CFD8D2] max-w-xl leading-relaxed">
-                Highbrid pairs clean performance gear with bold fairway style. Caps, shirts,
-                arm sleeves, and milled divot tools engineered for every round, from the first
-                tee to the 19th hole.
-              </p>
-
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a
-                  href="#catalog"
-                  className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-md bg-[#C4F135] text-[#0B120F] font-display font-bold text-sm uppercase tracking-[0.1em] hover:bg-[#d5f861] transition-colors"
-                >
-                  <span>Shop The Collection</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-md bg-white/10 text-white border border-white/20 font-display font-semibold text-sm uppercase tracking-[0.1em] hover:bg-white/15 transition-colors"
-                >
-                  <span>Explore The Craft</span>
-                </a>
-              </div>
-
-              <div className="mt-10 pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9BA8A0]">
-                    Fit
-                  </div>
-                  <div className="font-display font-semibold text-sm text-white mt-1">
-                    Tour Fit
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9BA8A0]">
-                    Categories
-                  </div>
-                  <div className="font-display font-semibold text-sm text-white mt-1">
-                    Hats, Shirts, Sleeves, Divot Tools
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9BA8A0]">
-                    Collection
-                  </div>
-                  <div className="font-display font-semibold text-sm text-[#C4F135] mt-1">
-                    New Arrivals
-                  </div>
-                </div>
-              </div>
-            </div>
+          </picture>
+          <div className="absolute inset-0 bg-white/10" />
+          <div className="absolute inset-0 flex flex-col items-center justify-start pt-[9vh] md:justify-center md:pt-0 text-center px-6 text-[#1c1c1c]">
+            <h1 className="text-[30px] sm:text-[38px] md:text-[44px] font-medium uppercase tracking-[0.06em] leading-tight">
+              New Season 26/27
+            </h1>
+            <p className="mt-2 text-[15px] md:text-[17px]">Tour-Grade Attitude, Built For The Course</p>
+            <a
+              href="#catalog"
+              className="mt-6 md:mt-16 inline-flex items-center min-h-[44px] px-2 text-[13px] uppercase tracking-[0.08em] hb-underline hover:opacity-60"
+            >
+              Shop Now
+            </a>
           </div>
         </section>
 
-        {/* Catalog Section */}
-        <section
-          id="catalog"
-          ref={catalogRef}
-          className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 scroll-mt-20"
-        >
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#0B120F]/12">
-            <div>
-              <div className="font-mono text-xs uppercase tracking-[0.16em] text-[#14532D] font-semibold">
-                New Season · The Collection
-              </div>
-              <h2 className="font-display font-bold text-3xl sm:text-4xl uppercase tracking-tight text-[#0B120F] mt-1">
-                Course Gear &amp; Apparel
-              </h2>
-              <p className="text-sm sm:text-base text-[#4C5851] mt-2 max-w-xl">
-                Performance-first golf apparel and accessories designed to look sharp and
-                play better, on the range, on the course, and everywhere after.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-[#4C5851]">
-              <span
-                data-testid="catalog-count"
-                className="px-3 py-1.5 rounded bg-[#E9ECE7] text-[#0B120F] font-semibold"
-              >
-                Showing {filteredProducts.length} of {PRODUCTS.length}
-              </span>
-            </div>
+        {/* Catalog */}
+        <section id="catalog" ref={catalogRef} className="scroll-mt-[72px]">
+          <div className="px-4 sm:px-8 pt-10 md:pt-14 pb-5 md:pb-7 flex items-end justify-between gap-4">
+            <h2 className="text-[22px] md:text-[26px] uppercase tracking-[0.04em] font-normal">New Arrivals</h2>
+            <span data-testid="catalog-count" className="text-[12px] text-[#6b6b6b] whitespace-nowrap pb-1">
+              Showing {filteredProducts.length} of {PRODUCTS.length}
+            </span>
           </div>
 
-          {/* 1-Tap Category Filter Bar */}
+          {/* Category tabs */}
           <div
             role="tablist"
             aria-label="Filter products by category"
-            className="mt-6 flex flex-wrap gap-2"
+            className="px-4 sm:px-8 pb-5 flex flex-wrap gap-x-5 gap-y-1 border-b border-[#ececec]"
           >
             {CATEGORIES.map((category) => {
               const isActive = activeCategory === category;
-              const count =
-                category === "All"
-                  ? PRODUCTS.length
-                  : PRODUCTS.filter((p) => p.category === category).length;
               return (
                 <button
                   key={category}
@@ -378,98 +316,87 @@ export default function Storefront() {
                   aria-selected={isActive}
                   data-testid={`filter-${category.toLowerCase().replace(/\s+/g, "-")}`}
                   onClick={() => handleSelectCategory(category)}
-                  className={`px-4 min-h-[44px] inline-flex items-center gap-2 rounded-md font-display font-semibold text-sm transition-colors cursor-pointer border ${
+                  className={`min-h-[44px] inline-flex items-center text-[12px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
                     isActive
-                      ? "bg-[#0B120F] text-[#C4F135] border-[#0B120F]"
-                      : "bg-white text-[#0B120F] border-[#0B120F]/15 hover:border-[#0B120F]/40"
+                      ? "text-[#1c1c1c] underline underline-offset-[6px] decoration-[1.5px]"
+                      : "text-[#8a8a8a] hover:text-[#1c1c1c]"
                   }`}
                 >
-                  <span>{category}</span>
-                  <span
-                    className={`font-mono text-xs px-1.5 py-0.5 rounded ${
-                      isActive ? "bg-white/15 text-white" : "bg-[#F0EFEA] text-[#4C5851]"
-                    }`}
-                  >
-                    {count}
-                  </span>
+                  {category}
                 </button>
               );
             })}
           </div>
 
-          {/* Product Grid */}
+          {/* Product grid */}
           <div
+            ref={gridRef}
             data-testid="product-grid"
-            className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="scroll-mt-[120px] grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-x-[3px] gap-y-8 md:gap-y-12 pt-[3px] pb-14"
           >
             {filteredProducts.map((product) => (
-              <article
-                key={product.id}
-                data-testid={`product-card-${product.id}`}
-                className="group bg-white rounded-xl border border-[#0B120F]/10 overflow-hidden flex flex-col shadow-[0_1px_2px_rgba(11,18,15,0.04)] hover:border-[#14532D]/40 transition-colors"
-              >
-                <div className="relative aspect-square bg-[#ECECE7] overflow-hidden">
-                  <img
-                    src={product.image}
-                    alt={`${product.name} studio photo`}
-                    className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className="px-2.5 py-1 rounded bg-[#0B120F]/85 text-[#C4F135] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">
-                      {product.badge}
-                    </span>
+              <article key={product.id} data-testid={`product-card-${product.id}`} className="group flex flex-col">
+                <div className="relative aspect-[4/5] bg-[#f3f3f1] overflow-hidden">
+                  <button
+                    type="button"
+                    aria-label={`View ${product.name}`}
+                    onClick={() => openProductDetail(product)}
+                    className="absolute inset-0 w-full h-full cursor-pointer"
+                  >
+                    <img
+                      src={product.image}
+                      alt={`${product.name} studio photo`}
+                      className="w-full h-full object-cover object-center mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </button>
+                  <span className="pointer-events-none absolute top-3 left-3 text-[10px] uppercase tracking-[0.14em] text-[#6b6b6b]">
+                    {product.badge}
+                  </span>
+                  {/* Desktop hover bar */}
+                  <div className="hidden md:flex absolute left-0 right-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-300 bg-white/95">
+                    <button
+                      type="button"
+                      onClick={() => openProductDetail(product)}
+                      tabIndex={-1}
+                      className="flex-1 min-h-[46px] text-[12px] uppercase tracking-[0.1em] cursor-pointer hover:bg-[#f3f3f1]"
+                    >
+                      Choose Options
+                    </button>
                   </div>
                 </div>
 
-                <div className="p-5 flex-1 flex flex-col">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#14532D] font-semibold">
-                      {product.category}
-                    </span>
-                    <span className="font-mono text-sm font-semibold text-[#0B120F]">
-                      ${product.price}
-                    </span>
+                <div className="px-3 pt-4 text-center flex-1 flex flex-col">
+                  <h3 className="font-serif text-[17px] md:text-[18px] leading-snug text-[#1c1c1c] min-h-[2.6em] flex items-start justify-center">{product.name}</h3>
+                  <p className="mt-1 text-[12px] text-[#6b6b6b]">
+                    {product.colorways[0]} · ${product.price}
+                  </p>
+                  <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
+                    {product.colorways.map((c) => (
+                      <span
+                        key={c}
+                        className="w-3.5 h-3.5 rounded-full border border-[#cfcfcf]"
+                        style={{ backgroundColor: swatch(c) }}
+                      />
+                    ))}
                   </div>
 
-                  <h3 className="font-display font-bold text-xl text-[#0B120F] mt-1.5 leading-snug">
-                    {product.name}
-                  </h3>
-
-                  <p className="text-sm text-[#4C5851] mt-2 leading-relaxed flex-1">
-                    {product.tagline}
-                  </p>
-
-                  <div className="mt-4 pt-4 border-t border-[#0B120F]/10">
-                    <div className="font-mono text-[11px] text-[#5B655F] mb-3">
-                      Sizes: {product.sizes.join(" · ")}
-                    </div>
-
-                    {/* Full-width stacked-safe action buttons */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        data-testid={`view-details-${product.id}`}
-                        onClick={() => openProductDetail(product)}
-                        className="w-full min-h-[44px] px-4 rounded-md border border-[#0B120F]/20 bg-white text-[#0B120F] font-display font-semibold text-sm hover:border-[#0B120F] transition-colors cursor-pointer"
-                      >
-                        Select Options
-                      </button>
-                      <button
-                        type="button"
-                        data-testid={`quick-add-${product.id}`}
-                        onClick={() =>
-                          addItemToCart(
-                            product,
-                            product.sizes[0],
-                            product.colorways[0],
-                            true
-                          )
-                        }
-                        className="w-full min-h-[44px] px-4 rounded-md bg-[#0B120F] text-[#C4F135] font-display font-bold text-sm hover:bg-[#192821] transition-colors cursor-pointer"
-                      >
-                        Quick Add
-                      </button>
-                    </div>
+                  <div className="mt-auto pt-3 grid grid-cols-1 gap-2">
+                    <button
+                      type="button"
+                      data-testid={`view-details-${product.id}`}
+                      onClick={() => openProductDetail(product)}
+                      className="w-full min-h-[44px] px-2 border border-[#222222] bg-white text-[#222222] text-[12px] uppercase tracking-[0.08em] whitespace-nowrap hover:bg-[#f3f3f1] transition-colors cursor-pointer"
+                    >
+                      Select Options
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`quick-add-${product.id}`}
+                      onClick={() => addItemToCart(product, product.sizes[0], product.colorways[0], true)}
+                      className="w-full min-h-[44px] px-2 bg-[#222222] text-white text-[12px] uppercase tracking-[0.08em] whitespace-nowrap hover:bg-black transition-colors cursor-pointer"
+                    >
+                      Quick Add
+                    </button>
                   </div>
                 </div>
               </article>
@@ -477,112 +404,98 @@ export default function Storefront() {
           </div>
         </section>
 
-        {/* Brand Pillars Section */}
-        <section
-          id="how-it-works"
-          className="bg-[#0B120F] text-[#F7F6F2] border-y border-white/10 scroll-mt-20"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-            <div className="max-w-2xl">
-              <div className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135] font-semibold">
-                The Brand
-              </div>
-              <h2 className="font-display font-bold text-3xl sm:text-4xl uppercase tracking-tight text-white mt-1.5">
-                Engineered For The Fairway.
-              </h2>
-              <p className="text-sm sm:text-base text-[#B8C4BC] mt-3 leading-relaxed">
-                Every Highbrid piece is designed for golfers who want tour-level performance
-                with a bold, modern edge. Premium materials, dialed fits, and details that
-                hold up round after round.
+        {/* Brand section */}
+        <section id="brand" className="border-t border-[#ececec] scroll-mt-[72px]">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-14 md:py-20">
+            <div className="text-center max-w-2xl mx-auto">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#6b6b6b]">The Brand</p>
+              <h2 className="mt-3 font-serif text-[34px] md:text-[44px] leading-tight">Engineered For The Fairway</h2>
+              <p className="mt-4 text-[14px] leading-relaxed text-[#555555]">
+                Highbrid makes modern golf apparel and course gear with tour-level performance and a
+                clean, confident edge. Pieces designed to be worn from the first tee to the clubhouse.
               </p>
             </div>
-
-            <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">01</span>
-                  <Sparkles className="w-5 h-5 text-[#C4F135]" />
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8 text-center">
+              {[
+                ["Tour-Grade Materials", "Technical stretch knits, heavyweight cotton, cooling UV fabrics, and CNC-milled aluminum."],
+                ["Dialed Modern Fit", "Athletic cuts built for a full swing, with structured collars and locked-in caps."],
+                ["Course To Clubhouse", "Clean style that looks just as good at the range, the clubhouse, and off the course."],
+              ].map(([t, d]) => (
+                <div key={t}>
+                  <h3 className="text-[13px] uppercase tracking-[0.12em]">{t}</h3>
+                  <p className="mt-3 text-[13px] leading-relaxed text-[#555555] max-w-xs mx-auto">{d}</p>
                 </div>
-                <h3 className="font-display font-bold text-xl text-white mt-4">Tour-Grade Materials</h3>
-                <p className="text-sm text-[#B8C4BC] mt-2 leading-relaxed">
-                  Technical stretch knits, heavyweight cotton, cooling UV fabrics, and
-                  CNC-milled aluminum, chosen for performance and a premium feel.
-                </p>
-              </div>
-
-              <div className="p-6 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">02</span>
-                  <Layers className="w-5 h-5 text-[#C4F135]" />
-                </div>
-                <h3 className="font-display font-bold text-xl text-white mt-4">Dialed Modern Fit</h3>
-                <p className="text-sm text-[#B8C4BC] mt-2 leading-relaxed">
-                  Athletic cuts built for a full swing. Structured collars, locked-in caps,
-                  and compression that moves with you from tee to green.
-                </p>
-              </div>
-
-              <div className="p-6 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C4F135]">03</span>
-                  <Package className="w-5 h-5 text-[#C4F135]" />
-                </div>
-                <h3 className="font-display font-bold text-xl text-white mt-4">Course To Clubhouse</h3>
-                <p className="text-sm text-[#B8C4BC] mt-2 leading-relaxed">
-                  Clean, confident style that looks just as good at the range, the clubhouse,
-                  and off the course. Golf gear you will want to wear every day.
-                </p>
-              </div>
+              ))}
             </div>
           </div>
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#080D0B] text-[#9BA8A0] border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <footer className="bg-[#faf9f6] border-t border-[#ececec]">
+        <div className="max-w-[1500px] mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-10">
           <div>
-            <div className="font-display font-bold text-base uppercase tracking-[0.16em] text-white">
-              HIGHBRID GOLF
-            </div>
-            <p className="text-xs text-[#88968D] mt-1 max-w-md">
-              Modern golf apparel and course gear. Performance-first design with bold
-              fairway style.
+            <div className="font-serif font-bold text-[26px] tracking-[0.14em] uppercase">Highbrid</div>
+            <p className="mt-3 text-[13px] text-[#555555] max-w-xs leading-relaxed">
+              Modern golf apparel and course gear. Performance-first design with bold fairway style.
             </p>
           </div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#88968D]">
-            &copy; 2026 HIGHBRID GOLF
+          <div>
+            <h3 className="text-[12px] uppercase tracking-[0.12em]">Shop</h3>
+            <ul className="mt-2">
+              {CATEGORIES.filter((c) => c !== "All").map((c) => (
+                <li key={c}>
+                  <a
+                    href="#catalog"
+                    onClick={() => handleSelectCategory(c)}
+                    className="inline-flex items-center min-h-[40px] text-[13px] text-[#444444] hover:text-black"
+                  >
+                    {c}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-[12px] uppercase tracking-[0.12em]">Shipping</h3>
+            <p className="mt-3 text-[13px] text-[#555555] leading-relaxed">
+              Free U.S. shipping on orders over $75. Orders ship within 2 to 3 business days.
+            </p>
+          </div>
+        </div>
+        <div className="border-t border-[#ececec]">
+          <div className="max-w-[1500px] mx-auto px-4 sm:px-8 py-5 text-[11px] uppercase tracking-[0.1em] text-[#6b6b6b]">
+            &copy; 2026 Highbrid Golf
           </div>
         </div>
       </footer>
 
-      {/* Toast Notification */}
+      {/* Toast */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-auto z-40 px-4 py-3 rounded-lg bg-[#0B120F] text-[#F7F6F2] border border-[#C4F135]/40 shadow-xl flex items-center gap-2.5 text-sm font-medium"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-auto z-40 px-4 py-3 bg-[#222222] text-white text-[13px] shadow-lg"
         >
-          <Check className="w-4 h-4 text-[#C4F135] shrink-0" />
-          <span>{toastMessage}</span>
+          {toastMessage}
         </div>
       )}
 
-      {/* Product Detail Modal */}
+      {/* Product detail modal */}
       {selectedProduct && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-product-title"
           data-testid="product-modal"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedProduct(null);
           }}
         >
-          <div className="bg-white text-[#0B120F] w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl border border-[#0B120F]/10">
-            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 bg-white/95 backdrop-blur-sm border-b border-[#0B120F]/10">
-              <div className="font-mono text-xs uppercase tracking-[0.14em] text-[#14532D] font-semibold">
+          <div className="bg-white w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-2 bg-white border-b border-[#ececec]">
+              <div className="text-[11px] uppercase tracking-[0.14em] text-[#6b6b6b]">
                 {selectedProduct.category} · Highbrid Golf
               </div>
               <button
@@ -590,50 +503,32 @@ export default function Storefront() {
                 aria-label="Close product details"
                 data-testid="close-product-modal"
                 onClick={() => setSelectedProduct(null)}
-                className="w-11 h-11 inline-flex items-center justify-center rounded-md border border-[#0B120F]/15 text-[#0B120F] hover:bg-[#F0EFEA] transition-colors cursor-pointer"
+                className="w-11 h-11 -mr-2 inline-flex items-center justify-center cursor-pointer hover:opacity-60"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 sm:p-6">
-              <div className="aspect-square rounded-xl overflow-hidden bg-[#ECECE7]">
+            <div className="grid grid-cols-1 md:grid-cols-2">
+              <div className="aspect-square bg-[#f3f3f1]">
                 <img
                   src={selectedProduct.image}
                   alt={`${selectedProduct.name} studio view`}
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-center mix-blend-multiply"
                 />
               </div>
 
-              <div className="flex flex-col">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded bg-[#0B120F] text-[#C4F135] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">
-                    {selectedProduct.badge}
-                  </span>
-                  <span className="px-2.5 py-1 rounded bg-[#F0EFEA] text-[#0B120F] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">
-                  Free Shipping Over $75
-                  </span>
-                </div>
-
-                <h3
-                  id="modal-product-title"
-                  className="font-display font-bold text-2xl sm:text-3xl text-[#0B120F] mt-3 leading-tight"
-                >
+              <div className="p-5 sm:p-8 flex flex-col">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b6b6b]">{selectedProduct.badge}</p>
+                <h3 id="modal-product-title" className="mt-2 font-serif text-[30px] md:text-[34px] leading-tight">
                   {selectedProduct.name}
                 </h3>
+                <div className="mt-2 text-[15px]">${selectedProduct.price}</div>
+                <p className="mt-4 text-[13px] text-[#555555] leading-relaxed">{selectedProduct.description}</p>
 
-                <div className="mt-2 font-mono text-xl font-bold text-[#14532D]">
-                  ${selectedProduct.price}
-                </div>
-
-                <p className="mt-3 text-sm text-[#4C5851] leading-relaxed">
-                  {selectedProduct.description}
-                </p>
-
-                {/* Colorway Selector */}
-                <div className="mt-5">
-                  <div className="font-mono text-xs uppercase tracking-[0.12em] text-[#4C5851] mb-2">
-                    Colorway: <span className="text-[#0B120F] font-semibold">{modalColorway}</span>
+                <div className="mt-6">
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-[#6b6b6b] mb-2">
+                    Colorway: <span className="text-[#1c1c1c]">{modalColorway}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {selectedProduct.colorways.map((color) => {
@@ -643,12 +538,11 @@ export default function Storefront() {
                           key={color}
                           type="button"
                           onClick={() => setModalColorway(color)}
-                          className={`px-3.5 min-h-[44px] rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                            active
-                              ? "bg-[#0B120F] text-[#C4F135] border-[#0B120F]"
-                              : "bg-white text-[#0B120F] border-[#0B120F]/20 hover:border-[#0B120F]"
+                          className={`px-3.5 min-h-[44px] inline-flex items-center gap-2 border text-[12px] cursor-pointer transition-colors ${
+                            active ? "border-[#1c1c1c] bg-[#1c1c1c] text-white" : "border-[#d6d6d6] bg-white hover:border-[#1c1c1c]"
                           }`}
                         >
+                          <span className="w-3 h-3 rounded-full border border-[#cfcfcf]" style={{ backgroundColor: swatch(color) }} />
                           {color}
                         </button>
                       );
@@ -656,10 +550,9 @@ export default function Storefront() {
                   </div>
                 </div>
 
-                {/* Size Selector */}
                 <div className="mt-5">
-                  <div className="font-mono text-xs uppercase tracking-[0.12em] text-[#4C5851] mb-2">
-                    Size: <span className="text-[#0B120F] font-semibold">{modalSize}</span>
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-[#6b6b6b] mb-2">
+                    Size: <span className="text-[#1c1c1c]">{modalSize}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {selectedProduct.sizes.map((size) => {
@@ -670,10 +563,8 @@ export default function Storefront() {
                           type="button"
                           data-testid={`modal-size-${size.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                           onClick={() => setModalSize(size)}
-                          className={`min-w-[52px] px-3.5 min-h-[44px] rounded-md font-mono text-xs font-semibold border transition-colors cursor-pointer ${
-                            active
-                              ? "bg-[#14532D] text-white border-[#14532D]"
-                              : "bg-white text-[#0B120F] border-[#0B120F]/20 hover:border-[#0B120F]"
+                          className={`min-w-[52px] px-3.5 min-h-[44px] border text-[12px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
+                            active ? "border-[#1c1c1c] bg-[#1c1c1c] text-white" : "border-[#d6d6d6] bg-white hover:border-[#1c1c1c]"
                           }`}
                         >
                           {size}
@@ -683,19 +574,12 @@ export default function Storefront() {
                   </div>
                 </div>
 
-                {/* Specs */}
-                <ul className="mt-5 space-y-1.5 text-xs text-[#4C5851] border-t border-[#0B120F]/10 pt-4">
+                <ul className="mt-6 space-y-1.5 text-[12px] text-[#555555] border-t border-[#ececec] pt-4">
                   {selectedProduct.specs.map((spec) => (
-                    <li key={spec} className="flex items-start gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#14532D] shrink-0 mt-0.5" />
-                      <span>{spec}</span>
-                    </li>
+                    <li key={spec}>· {spec}</li>
                   ))}
                 </ul>
-
-                <div className="mt-4 font-mono text-[11px] text-[#5B655F]">
-                  {selectedProduct.detailsNote}
-                </div>
+                <div className="mt-3 text-[12px] text-[#6b6b6b]">{selectedProduct.detailsNote}</div>
 
                 <button
                   type="button"
@@ -704,9 +588,9 @@ export default function Storefront() {
                     addItemToCart(selectedProduct, modalSize, modalColorway, true);
                     setSelectedProduct(null);
                   }}
-                  className="mt-5 w-full min-h-[48px] px-5 rounded-md bg-[#0B120F] text-[#C4F135] font-display font-bold text-sm uppercase tracking-[0.1em] hover:bg-[#192821] transition-colors cursor-pointer"
+                  className="mt-6 w-full min-h-[50px] px-5 bg-[#222222] text-white text-[12px] uppercase tracking-[0.12em] hover:bg-black transition-colors cursor-pointer"
                 >
-                  Add to Bag · ${selectedProduct.price}
+                  Add To Bag · ${selectedProduct.price}
                 </button>
               </div>
             </div>
@@ -714,177 +598,139 @@ export default function Storefront() {
         </div>
       )}
 
-      {/* Slide-Over Cart Drawer */}
+      {/* Bag drawer */}
       {isCartOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Shopping bag"
           data-testid="cart-drawer"
-          className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsCartOpen(false);
           }}
         >
-          <div className="w-full max-w-md bg-[#F7F6F2] text-[#0B120F] h-full flex flex-col shadow-2xl border-l border-[#0B120F]/15">
-            <div className="px-5 py-4 bg-[#0B120F] text-white flex items-center justify-between gap-3">
+          <div className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
+            <div className="px-5 py-3 border-b border-[#ececec] flex items-center justify-between gap-3">
               <div>
-                <h2 className="font-display font-bold text-lg uppercase tracking-[0.1em]">
-                  Your Bag ({totalItems})
-                </h2>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C4F135]">
-                  Free U.S. Shipping On Orders Over $75
-                </p>
+                <h2 className="font-serif text-[24px] leading-tight">Your Bag ({totalItems})</h2>
+                <p className="text-[11px] uppercase tracking-[0.1em] text-[#6b6b6b]">Free U.S. Shipping On Orders Over $75</p>
               </div>
               <button
                 type="button"
                 aria-label="Close bag"
                 data-testid="close-cart-button"
                 onClick={() => setIsCartOpen(false)}
-                className="w-11 h-11 inline-flex items-center justify-center rounded-md border border-white/20 text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-11 h-11 -mr-2 inline-flex items-center justify-center cursor-pointer hover:opacity-60"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            <div className="flex-1 overflow-y-auto px-5 py-4">
               {cart.length === 0 ? (
-                <div className="py-12 text-center">
-                  <ShoppingBag className="w-10 h-10 text-[#9BA8A0] mx-auto" />
-                  <p className="font-display font-semibold text-base text-[#0B120F] mt-3">
-                    Your bag is empty
-                  </p>
-                  <p className="text-sm text-[#5B655F] mt-1">
-                    Browse the collection and add your next round-ready gear.
-                  </p>
+                <div className="py-14 text-center">
+                  <ShoppingBag className="w-8 h-8 text-[#9a9a9a] mx-auto" />
+                  <p className="font-serif text-[22px] mt-3">Your bag is empty</p>
+                  <p className="text-[13px] text-[#6b6b6b] mt-1">Browse the collection and add your next round-ready gear.</p>
                   <button
                     type="button"
                     onClick={() => setIsCartOpen(false)}
-                    className="mt-5 px-5 min-h-[44px] rounded-md bg-[#0B120F] text-[#C4F135] font-display font-bold text-xs uppercase tracking-[0.1em] cursor-pointer"
+                    className="mt-6 px-6 min-h-[46px] bg-[#222222] text-white text-[12px] uppercase tracking-[0.12em] cursor-pointer"
                   >
-                    Browse Catalog
+                    Continue Shopping
                   </button>
                 </div>
               ) : (
-                cart.map((item) => (
-                  <div
-                    key={item.key}
-                    data-testid={`cart-item-${item.productId}`}
-                    className="p-4 rounded-xl bg-white border border-[#0B120F]/10"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-16 h-16 rounded-lg object-cover bg-[#ECECE7] shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display font-bold text-base text-[#0B120F] leading-snug">
-                          {item.name}
+                <ul className="divide-y divide-[#ececec]">
+                  {cart.map((item) => (
+                    <li key={item.key} data-testid={`cart-item-${item.productId}`} className="py-4">
+                      <div className="flex items-start gap-4">
+                        <div className="w-20 h-24 bg-[#f3f3f1] shrink-0">
+                          <img src={item.image} alt={item.name} className="w-full h-full object-cover mix-blend-multiply" />
                         </div>
-                        <div className="font-mono text-xs text-[#5B655F] mt-1">
-                          {item.colorway} · Size {item.size}
-                        </div>
-                        <div className="font-mono text-xs font-semibold text-[#14532D] mt-1">
-                          ${item.price * item.quantity}
+                        <div className="min-w-0 flex-1">
+                          <div className="font-serif text-[18px] leading-snug">{item.name}</div>
+                          <div className="text-[12px] text-[#6b6b6b] mt-0.5">
+                            {item.colorway} · Size {item.size}
+                          </div>
+                          <div className="text-[13px] mt-1">${item.price * item.quantity}</div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Stacked controls row below item details for clean mobile fit */}
-                    <div className="mt-3 pt-3 border-t border-[#0B120F]/10 flex items-center justify-between gap-2">
-                      <div className="inline-flex items-center rounded-md border border-[#0B120F]/20 bg-[#F7F6F2]">
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center border border-[#d6d6d6]">
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity of ${item.name}`}
+                            data-testid={`qty-minus-${item.productId}`}
+                            onClick={() => updateQuantity(item.key, -1)}
+                            className="w-11 h-11 inline-flex items-center justify-center hover:bg-[#f3f3f1] cursor-pointer"
+                          >
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span data-testid={`qty-value-${item.productId}`} className="min-w-[36px] text-center text-[13px]">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity of ${item.name}`}
+                            data-testid={`qty-plus-${item.productId}`}
+                            onClick={() => updateQuantity(item.key, 1)}
+                            className="w-11 h-11 inline-flex items-center justify-center hover:bg-[#f3f3f1] cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
+
                         <button
                           type="button"
-                          aria-label={`Decrease quantity of ${item.name}`}
-                          data-testid={`qty-minus-${item.productId}`}
-                          onClick={() => updateQuantity(item.key, -1)}
-                          className="w-11 h-11 inline-flex items-center justify-center text-[#0B120F] hover:bg-[#E9ECE7] transition-colors cursor-pointer"
+                          data-testid={`remove-item-${item.productId}`}
+                          onClick={() => removeItem(item.key)}
+                          className="min-h-[44px] px-2 text-[12px] hb-underline text-[#555555] hover:text-black cursor-pointer"
                         >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        <span
-                          data-testid={`qty-value-${item.productId}`}
-                          className="min-w-[36px] text-center font-mono text-sm font-semibold"
-                        >
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Increase quantity of ${item.name}`}
-                          data-testid={`qty-plus-${item.productId}`}
-                          onClick={() => updateQuantity(item.key, 1)}
-                          className="w-11 h-11 inline-flex items-center justify-center text-[#0B120F] hover:bg-[#E9ECE7] transition-colors cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
+                          Remove
                         </button>
                       </div>
-
-                      <button
-                        type="button"
-                        data-testid={`remove-item-${item.productId}`}
-                        onClick={() => removeItem(item.key)}
-                        className="min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-md border border-[#0B120F]/15 text-xs font-medium text-[#5B655F] hover:text-red-700 hover:border-red-300 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
-                  </div>
-                ))
+                    </li>
+                  ))}
+                </ul>
               )}
 
-              {/* Checkout Notice */}
               {checkoutNoticeOpen && cart.length > 0 && (
-                <div
-                  data-testid="checkout-notice-panel"
-                  className="p-4 rounded-xl bg-[#0B120F] text-[#F7F6F2] border border-[#C4F135]/40 space-y-3"
-                >
-                  <div className="flex items-center gap-2 text-[#C4F135] font-mono text-xs uppercase tracking-[0.12em] font-semibold">
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>Checkout Coming Soon</span>
-                  </div>
-                  <p className="text-xs text-[#CFD8D2] leading-relaxed">
-                    Checkout coming soon. Secure payment integration launching shortly.
-                    Your bag is saved so it will be ready when checkout opens.
+                <div data-testid="checkout-notice-panel" className="mt-4 p-4 bg-[#f6f5f1] border border-[#e6e3db]">
+                  <p className="text-[12px] uppercase tracking-[0.12em]">Checkout Coming Soon</p>
+                  <p className="mt-2 text-[13px] text-[#555555] leading-relaxed">
+                    Checkout coming soon. Secure payment integration launching shortly. Your bag is saved
+                    so it will be ready when checkout opens.
                   </p>
                 </div>
               )}
             </div>
 
             {cart.length > 0 && (
-              <div className="p-5 bg-white border-t border-[#0B120F]/12 space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#4C5851]">Subtotal</span>
-                  <span
-                    data-testid="cart-subtotal"
-                    className="font-mono font-bold text-lg text-[#0B120F]"
-                  >
-                    ${subtotal}
-                  </span>
+              <div className="px-5 py-4 border-t border-[#ececec] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] uppercase tracking-[0.08em]">Subtotal</span>
+                  <span data-testid="cart-subtotal" className="text-[16px]">${subtotal}</span>
                 </div>
-                <p className="font-mono text-[11px] text-[#5B655F]">
-                  Taxes and shipping calculated at checkout.
-                </p>
-
-                <div className="grid grid-cols-1 gap-2 pt-1">
-                  <button
-                    type="button"
-                    data-testid="checkout-button"
-                    onClick={() => setCheckoutNoticeOpen((v) => !v)}
-                    className="w-full min-h-[48px] px-5 rounded-md bg-[#0B120F] text-[#C4F135] font-display font-bold text-sm uppercase tracking-[0.1em] hover:bg-[#192821] transition-colors cursor-pointer"
-                  >
-                    {checkoutNoticeOpen ? "Hide Checkout" : "Checkout"}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="clear-cart-button"
-                    onClick={clearCart}
-                    className="w-full min-h-[44px] px-4 rounded-md border border-[#0B120F]/15 text-xs font-mono uppercase tracking-[0.1em] text-[#5B655F] hover:text-[#0B120F] hover:border-[#0B120F]/40 transition-colors cursor-pointer"
-                  >
-                    Clear Bag
-                  </button>
-                </div>
+                <p className="text-[12px] text-[#6b6b6b]">Taxes and shipping calculated at checkout.</p>
+                <button
+                  type="button"
+                  data-testid="checkout-button"
+                  onClick={() => setCheckoutNoticeOpen((v) => !v)}
+                  className="w-full min-h-[50px] px-5 bg-[#222222] text-white text-[12px] uppercase tracking-[0.12em] hover:bg-black transition-colors cursor-pointer"
+                >
+                  {checkoutNoticeOpen ? "Hide Checkout" : "Checkout"}
+                </button>
+                <button
+                  type="button"
+                  data-testid="clear-cart-button"
+                  onClick={clearCart}
+                  className="w-full min-h-[44px] text-[12px] uppercase tracking-[0.1em] hb-underline text-[#555555] hover:text-black cursor-pointer"
+                >
+                  Clear Bag
+                </button>
               </div>
             )}
           </div>

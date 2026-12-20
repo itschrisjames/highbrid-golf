@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-dm-sans), Helvetica, Arial, sans-serif;
+  --font-serif: var(--font-cormorant), "Times New Roman", serif;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #f7f6f2;
-  color: #0b120f;
+  background-color: #ffffff;
+  color: #222222;
 }
 
 body {
   overflow-x: clip;
+}
+
+.hb-underline {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
 }
